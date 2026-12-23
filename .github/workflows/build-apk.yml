@@ -1,0 +1,61 @@
+name: Build V2Ray Finder APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'V2Ray-Finder-Stage2-Source.zip'
+      - '.github/workflows/**'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract ZIP
+        run: |
+          unzip -o V2Ray-Finder-Stage2-Source.zip -d extracted
+          find extracted -name package.json
+
+      - name: Locate project
+        run: |
+          DIR=$(find extracted -name package.json -printf '%h\n' | head -1)
+          if [ -z "$DIR" ]; then
+            echo "ERROR: package.json not found in ZIP"
+            exit 1
+          fi
+          cp -a "$DIR"/. .
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Create Android project
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Build APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: V2Ray-Finder-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
