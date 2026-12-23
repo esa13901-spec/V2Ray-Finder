@@ -15,24 +15,21 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract project ZIP
+      - name: Extract ZIP
         run: |
           unzip -o V2Ray-Finder-Stage2-Source.zip -d extracted
-          echo "ZIP extracted"
-          find extracted -maxdepth 3 -type f | head -100
+          find extracted -name package.json
 
       - name: Locate project
         run: |
-          if [ -f extracted/package.json ]; then
-            cp -a extracted/. .
-          else
-            DIR=$(find extracted -name package.json -printf '%h\n' | head -1)
-            if [ -z "$DIR" ]; then
-              echo "package.json not found"
-              exit 1
-            fi
-            cp -a "$DIR"/. .
+          DIR=$(find extracted -name package.json -printf '%h\n' | head -1)
+
+          if [ -z "$DIR" ]; then
+            echo "ERROR: package.json not found in ZIP"
+            exit 1
           fi
+
+          cp -a "$DIR"/. .
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -43,12 +40,15 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
+
+      - name: Verify Java
+        run: java -version
 
       - name: Install dependencies
         run: npm install
 
-      - name: Setup Android
+      - name: Create Android project
         run: |
           npx cap add android
           npx cap sync android
