@@ -23,12 +23,10 @@ jobs:
       - name: Locate project
         run: |
           DIR=$(find extracted -name package.json -printf '%h\n' | head -1)
-
           if [ -z "$DIR" ]; then
-            echo "ERROR: package.json not found in ZIP"
+            echo "package.json not found"
             exit 1
           fi
-
           cp -a "$DIR"/. .
 
       - name: Setup Node.js
@@ -36,14 +34,18 @@ jobs:
         with:
           node-version: 22
 
-      - name: Setup Java
+      - name: Setup Java 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
+          java-version: '21'
 
       - name: Verify Java
-        run: java -version
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME"
+          java -version
+          javac -version
+          which javac
 
       - name: Install dependencies
         run: npm install
@@ -53,11 +55,17 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Build APK
+      - name: Verify Gradle Java
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew --stop
+          ./gradlew --version
+
+      - name: Build APK
+        run: |
+          cd android
+          ./gradlew --no-daemon -Dorg.gradle.java.home="$JAVA_HOME" assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
